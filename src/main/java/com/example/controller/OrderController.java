@@ -1,5 +1,7 @@
 package com.example.controller;
 
+
+import com.example.dto.RejectRequest;
 import com.example.security.DemoIdentity;
 import com.example.dto.CreateOrderRequest;
 import com.example.dto.ProgressRequest;
@@ -77,6 +79,23 @@ public class OrderController {
     List<OrderEvent> history(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
                              @PathVariable long id) {
         return service.history(identity.resolve(key), id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Operation(summary = "学生取消报修(仅待接单)")
+    WorkOrder cancel(@Parameter(hidden = true)@RequestHeader(name="X-Demo-Key",required = false)String key,
+
+                     @PathVariable long id){
+        return service.cancel(identity.resolve(key),id);
+
+    }
+
+
+    @PostMapping("/{id}/reject")
+    @Operation(summary = "维修员驳回工单（退回待接池）")
+    WorkOrder reject(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
+                     @PathVariable long id, @Valid @RequestBody RejectRequest input) {
+        return service.reject(identity.resolve(key), id, input);
     }
 
 }

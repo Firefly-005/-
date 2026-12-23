@@ -12,9 +12,9 @@ CREATE TABLE IF NOT EXISTS work_order (
     KEY idx_order_student (student_id),
     KEY idx_order_worker (worker_id),
     CONSTRAINT ck_order_category CHECK (category IN ('ELECTRICAL','PLUMBING','AC','OTHER')),
-    CONSTRAINT ck_order_status CHECK (status IN ('OPEN','ASSIGNED','IN_PROGRESS','DONE')),
+    CONSTRAINT ck_order_status CHECK (status IN ('OPEN','ASSIGNED','IN_PROGRESS','DONE','CANCELLED')),
     CONSTRAINT ck_order_worker CHECK (
-(status = 'OPEN' AND worker_id IS NULL) OR (status <> 'OPEN' AND worker_id IS NOT NULL)
+(status in ('OPEN','CANCELLED') AND worker_id IS NULL) OR (status NOT IN ('OPEN','CANCELLED') AND worker_id IS NOT NULL)
     )
     ) ENGINE=InnoDB;
 
