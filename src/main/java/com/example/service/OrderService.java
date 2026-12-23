@@ -6,6 +6,8 @@ import com.example.dto.CreateOrderRequest;
 import com.example.entity.WorkOrder;
 import com.example.mapper.OrderMapper;
 import java.util.List;
+
+import io.micrometer.observation.transport.ResponseContext;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -15,7 +17,7 @@ import com.example.entity.OrderEvent;
 import com.example.mapper.OrderEventMapper;
 import static com.example.entity.WorkOrder.Status.*;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
-
+import com.example.dto.RejectRequest;
 @Service
 public class OrderService {
     private final OrderMapper mapper;
@@ -123,6 +125,52 @@ public class OrderService {
                 .eq("order_id", id)
                 .orderByAsc("id"));
     }
+
+    @Transactional
+    public WorkOrder cancel(DemoIdentity.Actor actor, long id) {
+        identity.require(actor, STUDENT);                    // 门1 角色：不是学生 → 403
+        WorkOrder order = find(id);                          // 查单：不存在 → 404
+        if (order.studentId != actor.id()) {                 // 门2 归属：不是本人的单 → 403
+            throw new ResponseStatusException(FORBIDDEN, "只能取消本人提交的工单");
+        }
+        int rows = mapper.update(null, new UpdateWrapper<WorkOrder>()   // 门3 状态：条件更新
+                .eq("id", id)
+                .eq("status", OPEN)                          // 只认 OPEN（防并发抢单）
+                .set("status", CANCELLED)
+                .setSql("updated_at = CURRENT_TIMESTAMP"));
+        if (rows != 1) {                                     // 没更新到 = 状态已不是 OPEN
+            throw new ResponseStatusException(CONFLICT, "仅待接单的工单可以取消");
+        }
+        log(id, actor.id(), "CANCEL", CANCELLED, "学生取消报修");   // 写历史
+        return find(id);                                     // 查回完整工单返回
+    }
+
+
+    @Transactional
+    public WorkOrder reject(DemoIdentity.Actor actor, long id, RejectRequest input) {
+        identity.require(actor, WORKER);
+        WorkOrder order = find(id);
+
+        if (order.workerId == null || order.workerId != actor.id())
+            throw new ResponseStatusException(FORBIDDEN, "只能驳回本人负责的工单");
+
+        int rows = mapper.update(null, new UpdateWrapper<WorkOrder>()
+                .eq("id", id)
+                .eq("worker_id", actor.id())
+                .eq("status", ASSIGNED)
+                .set("status", OPEN)
+                .set("worker_id", null)
+                .setSql("updated_at = CURRENT_TIMESTAMP"));
+
+        if (rows != 1) {
+            throw new ResponseStatusException(CONFLICT, "仅已接单的工单可以驳回");
+        }
+
+        log(id, actor.id(), "REJECT", OPEN, input.note().strip());
+
+        return find(id);
+    }
+
 
     private WorkOrder find(long id) {
         WorkOrder order = mapper.selectById(id);
