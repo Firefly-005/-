@@ -34,3 +34,6 @@ build/
 
 ### 实验配置（含数据库密码，各成员按文档本地创建，不上传） ###
 src/main/resources/application.yml
+
+### Office 临时锁文件 ###
+~$*
