@@ -15,7 +15,8 @@ public class DemoIdentity {
         "student-101", new Actor(101, Role.STUDENT, "学生 101"),
         "student-102", new Actor(102, Role.STUDENT, "学生 102"),
         "worker-201", new Actor(201, Role.WORKER, "维修员 201"),
-        "worker-202", new Actor(202, Role.WORKER, "维修员 202")
+        "worker-202", new Actor(202, Role.WORKER, "维修员 202"),
+            "admin-301", new Actor(301, Role.ADMIN, "管理员 301")
     );
 
     public Actor resolve(String key) {
@@ -26,6 +27,12 @@ public class DemoIdentity {
 
     public void require(Actor actor, Role role) {
         if (actor.role() != role) throw new ResponseStatusException(FORBIDDEN, "当前角色无此操作权限");
+    }
+
+    // 给定的编号是不是一个真实存在的维修员？
+    public boolean validWorker(long id) {
+        return actors.values().stream()
+                .anyMatch(a -> a.id() == id && a.role() == Role.WORKER);
     }
 
 }
