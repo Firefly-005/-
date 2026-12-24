@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS order_event (
                                            action VARCHAR(12) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     status VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     note VARCHAR(200),
+    image_path VARCHAR(255),
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     PRIMARY KEY (id),
     KEY idx_event_order (order_id, id),
