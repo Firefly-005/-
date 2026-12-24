@@ -7,7 +7,8 @@ import com.example.entity.WorkOrder;
 import com.example.mapper.OrderMapper;
 import java.util.List;
 
-import io.micrometer.observation.transport.ResponseContext;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -89,25 +90,35 @@ public class OrderService {
         return find(order.id);
     }
 
-    public List<WorkOrder> mine(DemoIdentity.Actor actor) {
+    // 改后：
+    public IPage<WorkOrder> mine(DemoIdentity.Actor actor, int pageNum, int pageSize) {
         identity.require(actor, STUDENT);
-        return mapper.selectList(new QueryWrapper<WorkOrder>()
-            .eq("student_id", actor.id())
-            .orderByDesc("id"));
-
-
+        if (pageNum < 1) pageNum = 1;
+        if (pageSize > 100) pageSize = 100;
+        Page<WorkOrder> page = new Page<>(pageNum, pageSize);
+        return mapper.selectPage(page, new QueryWrapper<WorkOrder>()
+                .eq("student_id", actor.id())
+                .orderByDesc("id"));
     }
-    public List<WorkOrder> available(DemoIdentity.Actor actor) {
+    // 改后：
+    public IPage<WorkOrder> available(DemoIdentity.Actor actor, int pageNum, int pageSize) {
         identity.require(actor, WORKER);
-        return mapper.selectList(new QueryWrapper<WorkOrder>()
+        if (pageNum < 1) pageNum = 1;
+        if (pageSize > 100) pageSize = 100;
+        Page<WorkOrder> page = new Page<>(pageNum, pageSize);
+        return mapper.selectPage(page, new QueryWrapper<WorkOrder>()
                 .eq("status", OPEN)
                 .orderByAsc("id"));
     }
 
     // 本人任务：负责人是自己的工单，按 id 降序（最新的排前面）
-    public List<WorkOrder> tasks(DemoIdentity.Actor actor) {
+    // 改后：
+    public IPage<WorkOrder> tasks(DemoIdentity.Actor actor, int pageNum, int pageSize) {
         identity.require(actor, WORKER);
-        return mapper.selectList(new QueryWrapper<WorkOrder>()
+        if (pageNum < 1) pageNum = 1;
+        if (pageSize > 100) pageSize = 100;
+        Page<WorkOrder> page = new Page<>(pageNum, pageSize);
+        return mapper.selectPage(page, new QueryWrapper<WorkOrder>()
                 .eq("worker_id", actor.id())
                 .orderByDesc("id"));
     }
@@ -170,6 +181,22 @@ public class OrderService {
 
         return find(id);
     }
+
+    @Transactional
+    public boolean autoAssignTimeout(long id, long dutyWorkerId) {
+        int rows = mapper.update(null, new UpdateWrapper<WorkOrder>()
+                .eq("id", id)
+                .eq("status", OPEN)                         // 与人工抢单互斥的命门条件
+                .set("worker_id", dutyWorkerId)
+                .set("status", ASSIGNED)
+                .setSql("updated_at = CURRENT_TIMESTAMP"));
+        if (rows != 1) {
+            return false;                                   // 被抢/已取消：跳过，不写事件（幂等）
+        }
+        log(id, 0, "AUTO_ASSIGN", ASSIGNED, "超时自动派单给值班维修员 " + dutyWorkerId);
+        return true;
+    }
+
 
 
     private WorkOrder find(long id) {

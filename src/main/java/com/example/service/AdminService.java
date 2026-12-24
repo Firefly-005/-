@@ -2,6 +2,8 @@ package com.example.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.dto.AssignRequest;
 import com.example.entity.OrderEvent;
 import com.example.entity.WorkOrder;
@@ -34,9 +36,12 @@ public class AdminService {
 
     // ↓↓↓ 三个业务方法写在下面 ↓↓↓
 
-    public List<WorkOrder> listAll(DemoIdentity.Actor actor){
-        identity.require(actor,ADMIN);
-        return  mapper.selectList(new QueryWrapper<WorkOrder>()
+    public IPage<WorkOrder> listAll(DemoIdentity.Actor actor, int pageNum, int pageSize){
+        identity.require(actor, ADMIN);
+        if (pageNum < 1) pageNum = 1;
+        if (pageSize > 100) pageSize = 100;
+        Page<WorkOrder> page = new Page<>(pageNum, pageSize);
+        return mapper.selectPage(page, new QueryWrapper<WorkOrder>()
                 .orderByDesc("id"));
     }
 
@@ -80,6 +85,7 @@ public class AdminService {
         log(id, actor.id(), "FORCE_CLOSE", DONE, "管理员强制关闭");
         return find(id);
     }
+
 
     private WorkOrder find(long id) {
         WorkOrder order = mapper.selectById(id);

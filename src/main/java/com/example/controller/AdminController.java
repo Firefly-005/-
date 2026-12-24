@@ -1,5 +1,6 @@
 package com.example.controller;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.example.dto.RejectRequest;
 import com.example.dto.AssignRequest;
 import com.example.security.DemoIdentity;
@@ -34,8 +35,10 @@ public class AdminController {
 
     @GetMapping("/orders")
     @Operation(summary = "管理员查看全部工单")
-    List<WorkOrder> list(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key) {
-        return service.listAll(identity.resolve(key));
+    IPage<WorkOrder> list(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
+                          @RequestParam(defaultValue = "1") int pageNum,
+                          @RequestParam(defaultValue = "10") int pageSize) {
+        return service.listAll(identity.resolve(key), pageNum, pageSize);
     }
 
     @PostMapping("/orders/{id}/assign")
