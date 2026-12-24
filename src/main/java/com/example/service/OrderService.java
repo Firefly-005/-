@@ -48,11 +48,11 @@ public class OrderService {
             throw new ResponseStatusException(CONFLICT, "工单状态已变化");   // 409
         }
 
-        log(id, actor.id(), "CLAIM", ASSIGNED, "维修员 " + actor.id());     // 记历史
+        log(id, actor.id(), "CLAIM", ASSIGNED, "维修员 " + actor.id(),null);     // 记历史
         return find(id);                                 // 查回完整工单
     }
     @Transactional
-    public WorkOrder progress(DemoIdentity.Actor actor, long id, WorkOrder.Status to, String note) {
+    public WorkOrder progress(DemoIdentity.Actor actor, long id, WorkOrder.Status to, String note,String image) {
         identity.require(actor, WORKER);                                  // ① 非维修员 → 403
         WorkOrder order = find(id);                                       // ② 工单不存在 → 404
         if (order.workerId == null || order.workerId != actor.id()) {     // ③ 不是当前负责人 → 403
@@ -73,7 +73,7 @@ public class OrderService {
             throw new ResponseStatusException(CONFLICT, "工单状态已变化");
         }
 
-        log(id, actor.id(), to == IN_PROGRESS ? "START" : "FINISH", to, note);   // ⑦ 记历史
+        log(id, actor.id(), to == IN_PROGRESS ? "START" : "FINISH", to, note,image);   // ⑦ 记历史
         return find(id);
     }
 
@@ -86,7 +86,7 @@ public class OrderService {
         order.room = input.room().strip();
         order.description = input.description().strip();
         mapper.insert(order);
-        log(order.id, actor.id(), "CREATE", WorkOrder.Status.OPEN, "提交报修");
+        log(order.id, actor.id(), "CREATE", WorkOrder.Status.OPEN, "提交报修", input.image());
         return find(order.id);
     }
 
@@ -152,7 +152,7 @@ public class OrderService {
         if (rows != 1) {                                     // 没更新到 = 状态已不是 OPEN
             throw new ResponseStatusException(CONFLICT, "仅待接单的工单可以取消");
         }
-        log(id, actor.id(), "CANCEL", CANCELLED, "学生取消报修");   // 写历史
+        log(id, actor.id(), "CANCEL", CANCELLED, "学生取消报修",null);   // 写历史
         return find(id);                                     // 查回完整工单返回
     }
 
@@ -177,7 +177,7 @@ public class OrderService {
             throw new ResponseStatusException(CONFLICT, "仅已接单的工单可以驳回");
         }
 
-        log(id, actor.id(), "REJECT", OPEN, input.note().strip());
+        log(id, actor.id(), "REJECT", OPEN, input.note().strip(),input.image());
 
         return find(id);
     }
@@ -193,7 +193,7 @@ public class OrderService {
         if (rows != 1) {
             return false;                                   // 被抢/已取消：跳过，不写事件（幂等）
         }
-        log(id, 0, "AUTO_ASSIGN", ASSIGNED, "超时自动派单给值班维修员 " + dutyWorkerId);
+        log(id, 0, "AUTO_ASSIGN", ASSIGNED, "超时自动派单给值班维修员 " + dutyWorkerId,null);
         return true;
     }
 
@@ -205,13 +205,14 @@ public class OrderService {
         return order;
     }
 
-    private void log(long orderId, long actorId, String action, WorkOrder.Status status, String note) {
+    private void log(long orderId, long actorId, String action, WorkOrder.Status status, String note,String image) {
         OrderEvent event = new OrderEvent();
         event.orderId = orderId;
         event.actorId = actorId;
         event.action = action;
         event.status = status;
         event.note = note;
+        event.imagePath = image;
         eventMapper.insert(event);
     }
 

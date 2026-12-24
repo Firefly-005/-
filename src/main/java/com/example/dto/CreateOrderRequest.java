@@ -8,4 +8,5 @@ import jakarta.validation.constraints.Size;
 
 public record CreateOrderRequest(@NotNull WorkOrder.Category category,
                                  @NotBlank @Size(max = 80) @Schema(example = "3栋 402") String room,
-                                 @NotBlank @Size(max = 500) @Schema(example = "洗手盆下方漏水") String description) {}
+                                 @NotBlank @Size(max = 500) @Schema(example = "洗手盆下方漏水") String description,
+                                 @Size(max = 255) @Schema(example = "/uploads/demo.jpg") String image) {}

@@ -71,14 +71,14 @@ public class OrderController {
     @Operation(summary = "负责人开始维修")
     WorkOrder start(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
                     @PathVariable long id, @Valid @RequestBody ProgressRequest input) {
-        return service.progress(identity.resolve(key), id, WorkOrder.Status.IN_PROGRESS, input.note());
+        return service.progress(identity.resolve(key), id, WorkOrder.Status.IN_PROGRESS, input.note(),input.image());
     }
 
     @PostMapping("/{id}/finish")
     @Operation(summary = "负责人完成维修")
     WorkOrder finish(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
                      @PathVariable long id, @Valid @RequestBody ProgressRequest input) {
-        return service.progress(identity.resolve(key), id, WorkOrder.Status.DONE, input.note());
+        return service.progress(identity.resolve(key), id, WorkOrder.Status.DONE, input.note(),input.image());
     }
 
     @GetMapping("/{id}/history")
