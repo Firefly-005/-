@@ -1,6 +1,7 @@
 package com.example.controller;
 
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.example.dto.RejectRequest;
 import com.example.security.DemoIdentity;
 import com.example.dto.CreateOrderRequest;
@@ -38,20 +39,26 @@ public class OrderController {
 
     @GetMapping("/mine")
     @Operation(summary = "学生查看本人报修")
-    List<WorkOrder> mine(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key) {
-        return service.mine(identity.resolve(key));
+    IPage<WorkOrder> mine(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
+                          @RequestParam(defaultValue = "1") int pageNum,
+                          @RequestParam(defaultValue = "10") int pageSize) {
+        return service.mine(identity.resolve(key), pageNum, pageSize);
     }
 
     @GetMapping("/available")
     @Operation(summary = "维修员查看待接工单")
-    List<WorkOrder> available(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key) {
-        return service.available(identity.resolve(key));
+    IPage<WorkOrder> available(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
+                               @RequestParam(defaultValue = "1") int pageNum,
+                               @RequestParam(defaultValue = "10") int pageSize) {
+        return service.available(identity.resolve(key), pageNum, pageSize);
     }
 
     @GetMapping("/tasks")
     @Operation(summary = "维修员查看本人任务")
-    List<WorkOrder> tasks(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key) {
-        return service.tasks(identity.resolve(key));
+    IPage<WorkOrder> tasks(@Parameter(hidden = true) @RequestHeader(name = "X-Demo-Key", required = false) String key,
+                           @RequestParam(defaultValue = "1") int pageNum,
+                           @RequestParam(defaultValue = "10") int pageSize) {
+        return service.tasks(identity.resolve(key), pageNum, pageSize);
     }
 
     @PostMapping("/{id}/claim")
